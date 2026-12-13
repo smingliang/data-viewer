@@ -9,9 +9,9 @@
     "deploy": "wrangler deploy --strict",
     "vendor": "node scripts/build-vendor.mjs",
     "check": "node --test scripts/smoke-test.mjs scripts/worker-test.mjs scripts/io-test.mjs",
-    "build": "npm run vendor",
+    "build": "npm run vendor && npm run check",
     "dry-run": "wrangler deploy --dry-run",
-    "predeploy": "npm run build && npm run check"
+    "predeploy": "npm run build"
   },
   "license": "MIT",
   "devDependencies": {

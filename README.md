@@ -6,7 +6,41 @@
 
 ![DataLens 查看 YAML 配置的桌面截图](./preview.png)
 
-## 部署到 Cloudflare
+## 通过 GitHub 发布
+
+代码仓库为 [smingliang/data-viewer](https://github.com/smingliang/data-viewer)，生产分支为 `main`。自动部署以推送到 GitHub 为触发条件。只在本地执行 `git commit` 不会发布。
+
+初次克隆仓库后运行 `npm ci` 安装依赖。日常更新时，在项目根目录先构建并测试，再检查变更内容。选择要上传的文件，最后推送到 `main`。
+
+```bash
+npm run build
+git status --short
+git add -p
+git diff --cached --stat
+git commit -m "更新数据查看器"
+git push origin main
+```
+
+新增文件先用 `git add 文件路径` 暂存。通过合并 Pull Request 更新 `main` 也会触发部署。请勿提交真实配置文件、API 令牌或私有样例。发布完成后，访问站点的 `/api/health` 检查服务状态。
+
+### 自动部署配置
+
+本项目使用 [Cloudflare Workers Builds 的 Git 集成](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/)。GitHub 仓库更新后由 Cloudflare 拉取代码，不需要额外配置 GitHub Actions 或在仓库中保存 Cloudflare 令牌。
+
+| Cloudflare 设置 | 当前值 |
+| --- | --- |
+| Worker | `data-viewer` |
+| Git 存储库 | `smingliang/data-viewer` |
+| 生产分支 | `main` |
+| 根目录 | `/` |
+| 构建命令 | `npm run build`，构建前端并执行自动化测试 |
+| 部署命令 | `npx wrangler deploy` |
+
+如果打包或测试失败，本次构建会停止，线上仍保留原版本。可在 GitHub 对应提交的检查结果中查看状态，或在 Cloudflare 的 **Workers 和 Pages → data-viewer → 部署** 中查看日志。修复后重新推送即可。
+
+如需在另一个账号复用项目，先创建与 `wrangler.jsonc` 中 `name` 同名的 Worker，再到 **设置 → 构建 → Git 存储库** 连接自己的 GitHub 仓库，并使用上表中的构建和部署命令。详细选项见 [Workers Builds 配置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
+
+## 手动部署到 Cloudflare
 
 准备一个 Cloudflare 账号和 Node.js 22.19.0 或更高版本。在有 `package.json` 的项目目录中执行以下命令。项目自带 Wrangler，无需全局安装。
 
@@ -21,13 +55,9 @@ npm run deploy
 3. `npm run deploy` 会先构建前端并执行测试，再运行 `wrangler deploy --strict`。首次使用 Workers 时，按终端提示设置 `workers.dev` 子域名。
 4. 发布成功后，打开终端打印的 `https://data-viewer.<你的子域名>.workers.dev` 地址。访问该地址下的 `/api/health` 可以检查 Worker，正常时返回 `{"ok":true,"time":"…"}`。
 
-后续修改代码后，在项目目录再次运行 `npm run deploy`。部署包含 `public/` 和 `src/worker.js`，请勿把真实配置、密钥、令牌或私有样例放进 `public/`。站点默认公开访问。
+手动部署包含 `public/` 和 `src/worker.js`，请勿把真实配置、密钥、令牌或私有样例放进 `public/`。站点默认公开访问。
 
 部署原理见 [Cloudflare 静态资源快速入门](https://developers.cloudflare.com/workers/static-assets/get-started/) 和 [Wrangler 发布命令](https://developers.cloudflare.com/workers/wrangler/commands/workers/)。
-
-### 可选的 Git 自动部署
-
-把项目推送到你自己的仓库后，在 Cloudflare Workers & Pages 中创建 Worker 并连接该仓库。选择包含 `wrangler.jsonc` 的目录，将 Worker 名称设为配置中的 `name`。构建命令填 `npm run build && npm run check`，部署命令填 `npx wrangler deploy --strict`。构建环境的 Node.js 版本需符合 `package.json` 中的要求。参见 [Workers Builds 配置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)。
 
 ## 本地运行
 
@@ -41,7 +71,7 @@ npm run dev
 
 | 命令 | 用途 |
 | --- | --- |
-| `npm run build` | 用 esbuild 重新生成浏览器依赖和第三方许可说明 |
+| `npm run build` | 重新生成浏览器依赖和第三方许可说明，然后执行自动化测试 |
 | `npm run check` | 在 Node.js 中测试解析、导入、分享、代理和健康检查，无需 Cloudflare 账号 |
 | `npm run dry-run` | 用 Wrangler 检查当前 Worker 打包与绑定，不发布 |
 | `npm run deploy -- --dry-run` | 完整演练构建、测试和部署打包，不发布 |
