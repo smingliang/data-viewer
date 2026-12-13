@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "data-viewer",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+
+  "observability": { "enabled": false },
+
+  "vars": {
+    // 仅用于 Worker 代理。逗号分隔的完整域名，不匹配子域名，空字符串禁用代理。
+    "ALLOWED_HOSTS": "raw.githubusercontent.com,gist.githubusercontent.com",
+    // 单次代理请求上限，默认 5 MiB。
+    "MAX_FETCH_BYTES": "5242880"
+  }
+}

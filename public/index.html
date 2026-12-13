@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>DataLens · 在线数据查看器</title>
+  <meta name="description" content="在浏览器中查看、搜索、格式化和转换 YAML、JSON、JSON Lines、TOML、XML、CSV、TSV，预览 Markdown。本地文件无需上传。">
+  <link rel="icon" href="./logo.svg">
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./tree.css">
+  <link rel="modulepreload" href="./vendor/ui.js">
+  <link rel="modulepreload" href="./vendor/libs.js">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">跳到编辑区</a>
+  <header class="topbar">
+    <h1><img src="./logo.svg" width="37" height="37" alt=""><span translate="no">DataLens</span></h1>
+    <span class="subtitle">在线数据查看器</span>
+    <div class="grow"></div>
+    <div class="actions">
+      <label class="button select sample" title="加载示例数据">
+        <i data-icon="BookOpen"></i><span>示例<span class="not-medium">数据</span></span><i data-icon="ChevronDown" data-size="14"></i>
+        <select id="sample-select" aria-label="加载示例数据"><option value="" disabled selected>选择示例</option></select>
+      </label>
+      <button id="btn-url" class="outline" title="从链接导入"><i data-icon="Link2"></i><span>导入 URL</span></button>
+      <button id="btn-open" class="primary" title="打开本地文件 (Ctrl/⌘ O)"><i data-icon="FolderOpen"></i>打开文件</button>
+      <input id="file-input" type="file" hidden>
+    </div>
+    <span class="divider"></span>
+    <button id="btn-theme" class="icon" title="切换深色模式"></button>
+    <button id="btn-help" class="icon" title="使用帮助"><i data-icon="CircleHelp" data-size="19"></i></button>
+  </header>
+  <main class="workspace" id="workspace" tabindex="-1">
+    <section class="pane" id="source" aria-label="源数据">
+      <div class="toolbar">
+        <h2><i data-icon="CodeXml" data-size="20"></i>源数据</h2>
+        <label class="select select-format">
+          <span id="format-label">自动识别</span><i data-icon="ChevronDown" data-size="14"></i>
+          <select id="format-select" aria-label="输入格式">
+            <option value="auto">自动识别</option>
+            <option value="yaml">YAML</option><option value="json">JSON / JSONC</option>
+            <option value="jsonl">JSON Lines</option><option value="toml">TOML</option>
+            <option value="xml">XML</option><option value="csv">CSV</option>
+            <option value="tsv">TSV</option><option value="markdown">Markdown</option>
+            <option value="text">纯文本</option>
+          </select>
+        </label>
+        <div class="grow"></div>
+        <button id="btn-format" title="格式化 (Ctrl/⌘ Shift F)"><i data-icon="WandSparkles"></i><span>格式化</span></button>
+        <button id="btn-minify" title="压缩为单行"><i data-icon="ChevronsDownUp"></i><span>压缩</span></button>
+        <span class="divider"></span>
+        <button class="icon" id="btn-clear" title="清空源数据"><i data-icon="Trash2"></i></button>
+        <button class="icon maximize" title="最大化源数据"><i data-icon="Expand"></i></button>
+      </div>
+      <div class="tools">
+        <span class="file-meta"><i data-icon="FileCode2"></i><span id="file-name" translate="no"></span></span>
+        <span class="badge" id="detected" translate="no"></span>
+        <div class="grow"></div>
+        <label class="select small">
+          <span id="indent-label">2 空格</span><i data-icon="ChevronDown" data-size="13"></i>
+          <select id="indent" aria-label="缩进"><option value="2">2 空格</option><option value="4">4 空格</option></select>
+        </label>
+        <button id="btn-wrap" class="icon" title="自动换行" aria-pressed="false"><i data-icon="WrapText"></i></button>
+        <button id="copy-input" class="icon" title="复制源数据"><i data-icon="Copy" data-size="16"></i></button>
+        <button id="download-input" class="icon" title="下载源数据 (Ctrl/⌘ S)"><i data-icon="Download" data-size="16"></i></button>
+      </div>
+      <div id="editor" class="grow" translate="no"></div>
+      <button id="error-bar" hidden title="定位错误" aria-live="polite"></button>
+      <footer>
+        <span id="parse-state" role="status"></span>
+        <span class="divider"></span>
+        <span id="lines"></span><span id="size"></span>
+        <span class="grow"></span>
+        <span id="cursor">行 1，列 1</span>
+        <span class="divider"></span><span>UTF-8</span>
+      </footer>
+    </section>
+    <div id="splitter" aria-label="调整左右面板宽度" role="separator" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" aria-valuenow="50" tabindex="0" title="拖动调整宽度，双击复位"><span></span></div>
+    <section class="pane" id="result" aria-label="查看结果">
+      <div class="toolbar">
+        <nav aria-label="查看方式" id="tabs">
+          <button data-view="tree"><i data-icon="ListTree" data-size="18"></i>树形</button>
+          <button data-view="code"><i data-icon="Braces" data-size="18"></i>代码</button>
+          <button data-view="table"><i data-icon="Table2"></i>表格</button>
+          <button data-view="preview" hidden><i data-icon="Eye"></i>预览</button>
+        </nav>
+        <div class="grow"></div>
+        <button id="btn-copy" title="复制输出"><i data-icon="Copy" data-size="16"></i><span>复制</span></button>
+        <button id="btn-download" title="下载输出"><i data-icon="Download"></i><span>下载</span></button>
+        <span class="divider"></span>
+        <button class="icon maximize" title="最大化查看结果"><i data-icon="Expand"></i></button>
+      </div>
+      <div class="tools" id="tree-tools">
+        <label class="search">
+          <i data-icon="Search" data-size="16"></i>
+          <input id="search" name="query" type="search" aria-label="搜索键或值" placeholder="搜索键或值…" spellcheck="false" autocomplete="off">
+          <kbd id="shortcut">⌘ K</kbd><span id="search-count" aria-live="polite"></span>
+        </label>
+        <button id="search-prev" class="icon" title="上一个匹配项"><i data-icon="ArrowUp"></i></button>
+        <button id="search-next" class="icon" title="下一个匹配项"><i data-icon="ArrowDown"></i></button>
+        <span class="divider"></span>
+        <button id="expand" title="全部展开"><i data-icon="ChevronsUpDown"></i><span>展开</span></button>
+        <button id="collapse" title="全部折叠"><i data-icon="ChevronsDownUp"></i><span>折叠</span></button>
+      </div>
+      <div class="tools" id="code-tools" hidden>
+        <i data-icon="ArrowRightLeft" data-size="16"></i>输出格式
+        <label class="select select-format">
+          <span id="output-label">原格式</span><i data-icon="ChevronDown" data-size="14"></i>
+          <select id="output-format" aria-label="输出格式">
+            <option value="auto">原格式</option><option value="json">JSON</option>
+            <option value="json-min">JSON（压缩）</option><option value="yaml">YAML</option>
+            <option value="toml">TOML</option><option value="xml">XML</option>
+            <option value="csv">CSV</option><option value="tsv">TSV</option><option value="jsonl">JSON Lines</option>
+          </select>
+        </label>
+        <span class="grow"></span><span id="code-info"></span>
+      </div>
+      <div class="tools" id="table-tools" hidden>
+        <span id="table-info"></span><span class="grow"></span>
+        <button class="icon" id="page-prev" title="上一页"><i data-icon="ChevronUp"></i></button>
+        <span id="page"></span>
+        <button class="icon" id="page-next" title="下一页"><i data-icon="ChevronDown"></i></button>
+      </div>
+      <div class="views grow">
+        <div class="view" id="view-tree" translate="no"></div>
+        <div class="view" id="view-code" translate="no" hidden><pre id="code-gutter" aria-hidden="true"></pre><pre id="code"></pre></div>
+        <div class="view" id="view-table" translate="no" hidden></div>
+        <article class="view" id="view-preview" hidden></article>
+        <div id="empty" hidden><i data-icon="FileText" data-size="36"></i><strong></strong><p></p></div>
+      </div>
+      <footer>
+        <span id="path-bar" hidden><i data-icon="PanelLeft" data-size="15"></i><code id="path-text" translate="no">$</code>
+          <button id="btn-copy-path" class="icon" title="复制路径"><i data-icon="Copy" data-size="14"></i></button>
+        </span>
+        <span class="grow"></span><span id="stats"></span>
+      </footer>
+    </section>
+  </main>
+  <div class="bottom">
+    <span><i data-icon="ShieldCheck" data-size="15"></i>本地解析，文件不会上传</span>
+    <div class="grow"></div>
+    <button id="btn-share" title="生成包含当前内容的分享链接"><i data-icon="Share2" data-size="14"></i>分享链接</button>
+  </div>
+  <div id="drop-overlay" hidden><i data-icon="CloudUpload" data-size="50"></i>松开鼠标，打开文件</div>
+  <div id="toast" role="status" hidden><span></span><button hidden>撤销</button></div>
+  <dialog id="url-dialog" aria-labelledby="url-title">
+    <form id="url-form">
+      <h2 id="url-title">从 URL 导入</h2>
+      <p>粘贴公开的 HTTPS 文件地址，支持 GitHub 文件页面和 Gist 链接。请勿输入带密钥的地址。</p>
+      <input id="url-input" type="url" inputmode="url" name="source" placeholder="https://example.com/config.yaml…" aria-label="公开文件地址" autocomplete="off" spellcheck="false" required>
+      <label class="check"><input id="use-proxy" type="checkbox">通过本站 Worker 加载（会发送完整地址）</label>
+      <p id="url-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button type="button" data-close>取消</button><button type="submit" class="primary">导入</button></div>
+    </form>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <h2 id="help-title">使用帮助</h2>
+    <p>将文件拖进窗口，或在左侧粘贴内容。未修改的示例会被整段替换。若自动识别不准确，可在“源数据”旁手动选择格式。</p>
+    <p>选择树节点可复制路径。切到“代码”可转换格式，切到“表格”可查看行列数据。Markdown 支持排版预览。</p>
+    <p>编辑内容仅保留在当前页面。格式化会重写数据，可能丢失注释，请先下载源数据留底。</p>
+    <dl>
+      <dt>打开文件 / 下载源数据</dt><dd>Ctrl / ⌘ + O / S</dd>
+      <dt>搜索树 / 搜索编辑器</dt><dd>Ctrl / ⌘ + K / F</dd>
+      <dt>格式化 / 撤销</dt><dd>Ctrl / ⌘ + Shift F / Z</dd>
+      <dt>退出最大化</dt><dd>Esc</dd>
+    </dl>
+    <div class="dialog-actions"><button class="primary" data-close>知道了</button></div>
+  </dialog>
+  <dialog id="share" aria-labelledby="share-title">
+    <h2 id="share-title">分享当前内容</h2>
+    <p>链接包含压缩后的完整源数据，任何拿到链接的人都可以查看。请先移除密码、密钥和个人信息。</p>
+    <input id="share-link" type="text" aria-label="分享链接" readonly>
+    <div class="dialog-actions"><button data-close>取消</button><button id="copy-link" class="primary">复制链接</button></div>
+  </dialog>
+</body>
+</html>
