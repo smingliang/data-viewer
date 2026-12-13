@@ -4,7 +4,9 @@
   "main": "src/worker.js",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
-  "workers_dev": true,
+  // 生产域名由 Cloudflare 控制台管理，workers.dev 只保留版本预览。
+  "workers_dev": false,
+  "preview_urls": true,
 
   "assets": {
     "directory": "./public",
